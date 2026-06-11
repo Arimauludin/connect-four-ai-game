@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connect Four AI - Adversarial Search</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Connect Four AI (7x6)</h1>
+        
+        <div class="control-panel">
+            <div class="control-group">
+                <label for="depthSelect">Kedalaman Pencarian (Depth):</label>
+                <select id="depthSelect">
+                    <option value="1">1 (Sangat Mudah)</option>
+                    <option value="3" selected>3 (Normal)</option>
+                    <option value="5">5 (Tingkat Lanjut)</option>
+                </select>
+            </div>
+            
+            <div class="control-group">
+                <label>Mode Algoritma:</label>
+                <div class="toggle-container">
+                    <input type="checkbox" id="algoToggle" checked>
+                    <span id="algoLabel">Minimax + Alpha-Beta Pruning</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="status-panel">
+            <div id="turnIndicator" class="status-box">Giliran: Player (Merah)</div>
+            <div class="counter-box">
+                <p>Node Dievaluasi: <span id="nodeCount">0</span></p>
+                <p>Waktu Eksekusi: <span id="executionTime">0</span> ms</p>
+            </div>
+        </div>
+
+        <div class="game-layout">
+            <div id="board" class="connect4-board"></div>
+            
+            <div class="tree-container">
+    <h3>Visualisasi Game Tree (Max 3 Level)</h3>
+    <div id="treeVisualizer">
+        <div class="tree-graph">Belum ada langkah AI.</div>
+    </div>
+</div>
+        
+        <button id="resetBtn">Reset Permainan</button>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

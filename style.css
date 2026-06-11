@@ -1,0 +1,395 @@
+/* =========================================================================
+   GLOBAL STYLES & RESET
+   ========================================================================= */
+:root {
+    --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    --panel-bg: rgba(30, 41, 59, 0.7);
+    --border-color: rgba(255, 255, 255, 0.08);
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --player1-color: #ef4444; /* Merah Modern */
+    --player1-glow: rgba(239, 68, 68, 0.4);
+    --player2-color: #eab308; /* Kuning Modern */
+    --player2-glow: rgba(234, 179, 8, 0.4);
+    --accent-blue: #3b82f6;
+    --pruned-color: #dc2626;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    background: var(--bg-gradient);
+    color: var(--text-main);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.container {
+    max-width: 1200px;
+    width: 100%;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-color);
+    border-radius: 24px;
+    padding: 2.5rem;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+}
+
+h1 {
+    text-align: center;
+    font-size: 2.5rem;
+    font-weight: 800;
+    letter-spacing: -0.05em;
+    margin-bottom: 2rem;
+    background: linear-gradient(to right, #60a5fa, #3b82f6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* =========================================================================
+   CONTROL PANEL & STATUS PANEL (TOP DASHBOARD)
+   ========================================================================= */
+.control-panel, .status-panel {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.control-group, .status-box, .counter-box {
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+}
+
+select {
+    background: #0f172a;
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 0.75rem;
+    font-size: 1rem;
+    outline: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+select:focus {
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+/* Toggle Switch Style */
+.toggle-container {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    cursor: pointer;
+    font-weight: 500;
+}
+
+input[type="checkbox"] {
+    appearance: none;
+    width: 44px;
+    height: 24px;
+    background: #334155;
+    border-radius: 12px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+input[type="checkbox"]:checked {
+    background: var(--accent-blue);
+}
+
+input[type="checkbox"]::before {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: white;
+    top: 3px;
+    left: 3px;
+    transition: transform 0.3s ease;
+}
+
+input[type="checkbox"]:checked::before {
+    transform: translateX(20px);
+}
+
+/* Status Elements */
+#turnIndicator {
+    font-size: 1.15rem;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 0.02em;
+    border-left: 5px solid var(--accent-blue);
+}
+
+.counter-box p {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 0.25rem;
+}
+
+.counter-box p:last-child {
+    margin-bottom: 0;
+}
+
+.counter-box span {
+    color: var(--text-main);
+    font-weight: 700;
+}
+
+/* =========================================================================
+   MAIN LAYOUT (BOARD & TREE VISUALIZATION)
+   ========================================================================= */
+.game-layout {
+    display: flex;
+    flex-direction: column; /* Mengubah susunan menjadi atas-bawah */
+    gap: 2.5rem;
+    margin-bottom: 2.5rem;
+    align-items: center;    /* Membuat semua konten berada di tengah */
+    width: 100%;
+}
+
+@media (max-width: 968px) {
+    .game-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Connect Four Board Stylings */
+.connect4-board {
+    background: #2563eb; 
+    border: 4px solid #1d4ed8;
+    border-radius: 20px;
+    padding: 1.2rem;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.75rem;
+    box-shadow: 0 15px 35px rgba(37, 99, 235, 0.25), inset 0 4px 10px rgba(255, 255, 255, 0.2);
+    
+    /* Mengunci aspek rasio dan ukuran agar tidak bisa menciut lagi */
+    aspect-ratio: 7 / 6;
+    width: 100%;
+    max-width: 500px; 
+    margin: 0 auto;
+}
+
+.cell {
+    background: #0f172a; /* Efek Lubang Kosong Tembus Pandang */
+    aspect-ratio: 1;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.6);
+    position: relative;
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.cell:hover {
+    transform: scale(1.05);
+    background: #1e293b;
+}
+
+/* Players Disc/Chip Styles */
+.cell.player1 {
+    background: var(--player1-color);
+    box-shadow: inset 0 -6px 12px rgba(0, 0, 0, 0.4), 0 0 15px var(--player1-glow);
+}
+
+.cell.player1::after {
+    content: '';
+    position: absolute;
+    top: 15%;
+    left: 15%;
+    width: 30%;
+    height: 30%;
+    background: rgba(255, 255, 255, 0.4);
+    border-radius: 50%;
+}
+
+.cell.player2 {
+    background: var(--player2-color);
+    box-shadow: inset 0 -6px 12px rgba(0, 0, 0, 0.4), 0 0 15px var(--player2-glow);
+}
+
+.cell.player2::after {
+    content: '';
+    position: absolute;
+    top: 15%;
+    left: 15%;
+    width: 30%;
+    height: 30%;
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: 50%;
+}
+
+/* Tree Visualization Panel */
+.tree-container {
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 1.75rem;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    width: 100%;          /* Memaksimalkan lebar panel ke kanan-kiri */
+    min-height: 380px;
+    display: flex;
+    flex-direction: column;
+}
+
+.tree-container h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 0.75rem;
+}
+
+#treeVisualizer {
+    flex-grow: 1;
+    display: flex;
+    justify-content: center; /* Memastikan akar pohon mulai dari tengah */
+    align-items: flex-start;
+    overflow-x: auto;        /* Jika cabang terlalu lebar, user bisa scroll horizontal */
+    padding: 1rem;
+    width: 100%;
+}
+
+/* =========================================================================
+   DYNAMIC TREE GRAPH ARCHITECTURE (ORGANISASI DIAGRAM NODE)
+   ========================================================================= */
+.tree-graph {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+    width: max-content;
+}
+
+.tree-children {
+    display: flex;
+    justify-content: center;
+    gap: 1.25rem;
+    position: relative;
+    padding-top: 1rem;
+}
+
+/* Garis Konektor Antar Cabang */
+.tree-children::before {
+    content: '';
+    position: absolute;
+    top: -1rem;
+    left: 50%;
+    width: 2px;
+    height: 2rem;
+    background: var(--border-color);
+}
+
+.tree-node-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* Desain Kotak Node/Akar Pohon */
+.tree-node {
+    background: #1e293b;
+    border: 1px solid #3b82f6;
+    border-radius: 12px;
+    padding: 0.6rem 1rem;
+    min-width: 75px;
+    text-align: center;
+    font-size: 0.85rem;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tree-node:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 15px rgba(59, 130, 246, 0.3);
+}
+
+.tree-node strong {
+    color: #60a5fa;
+    display: block;
+    margin-bottom: 0.15rem;
+}
+
+/* Desain Node yang Terpangkas (Pruned) */
+.tree-node.pruned-node {
+    border-color: #ef4444;
+    background: rgba(220, 38, 38, 0.1);
+}
+
+.tree-node.pruned-node strong {
+    color: #f87171;
+}
+
+.badge {
+    background: var(--pruned-color);
+    color: white;
+    font-size: 0.65rem;
+    font-weight: 800;
+    padding: 0.15rem 0.4rem;
+    border-radius: 6px;
+    letter-spacing: 0.05em;
+    display: inline-block;
+}
+
+/* =========================================================================
+   ACTION BUTTONS
+   ========================================================================= */
+#resetBtn {
+    display: block;
+    width: 100%;
+    max-width: 300px;
+    margin: 0 auto;
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 1rem 2rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    transition: all 0.3s ease;
+}
+
+#resetBtn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.5);
+    filter: brightness(1.1);
+}
+
+#resetBtn:active {
+    transform: translateY(0);
+}
