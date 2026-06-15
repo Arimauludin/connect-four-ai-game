@@ -7,6 +7,63 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
+    <div id="loginOverlay" class="login-overlay">
+        <div class="login-card">
+            <h2 id="portalTitle">Player Sign In</h2>
+            <p id="portalDesc">S1 Teknik Informatika - Tugas Projek Kecerdasan Buatan</p>
+            
+            <form id="loginForm" onsubmit="return false;">
+                <div class="input-group">
+                    <label for="loginEmail">Alamat Email:</label>
+                    <input type="email" id="loginEmail" placeholder="nama@mahasiswa.ac.id" required>
+                </div>
+                <div class="input-group">
+                    <label for="loginPassword">Kata Sandi:</label>
+                    <input type="password" id="loginPassword" placeholder="••••••••" required>
+                </div>
+
+                <div class="input-group" style="margin-top: 5px;">
+                    <label for="modeSelect">Pilih Mode Permainan:</label>
+                    <select id="modeSelect">
+                        <option value="ai" selected>Human vs AI (Competitive Agent)</option>
+                        <option value="human">Human vs Human (Lokal)</option>
+                    </select>
+                </div>
+                
+                <div id="menuAiSettings" class="input-group">
+                    <label for="menuDepth">Tingkat Kesulitan AI:</label>
+                    <select id="menuDepth">
+                        <option value="1">1 (Sangat Mudah)</option>
+                        <option value="3" selected>3 (Normal)</option>
+                        <option value="5">5 (Tingkat Lanjut)</option>
+                    </select>
+                </div>
+
+                <button type="submit" id="loginBtn">Masuk & Mulai Permainan</button>
+                <p class="switch-text">Belum punya akun? <a href="#" id="toRegisterLink">Daftar Akun Baru</a></p>
+            </form>
+
+            <form id="registerForm" onsubmit="return false;" style="display: none;">
+                <div class="input-group">
+                    <label for="regEmail">Daftar Email:</label>
+                    <input type="email" id="regEmail" placeholder="nama@mahasiswa.ac.id" required>
+                </div>
+                <div class="input-group">
+                    <label for="regPassword">Buat Kata Sandi:</label>
+                    <input type="password" id="regPassword" placeholder="Minimal 6 karakter" required>
+                </div>
+                <div class="input-group">
+                    <label for="regPasswordConfirm">Konfirmasi Kata Sandi:</label>
+                    <input type="password" id="regPasswordConfirm" placeholder="Ulangi kata sandi" required>
+                </div>
+
+                <button type="submit" id="registerBtn" style="background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); margin-top: 10px;">Daftar Sekarang</button>
+                <p class="switch-text">Sudah punya akun? <a href="#" id="toLoginLink">Kembali Login</a></p>
+            </form>
+        </div>
+    </div>
+
     <div class="container">
         <h1>Connect Four AI (7x6)</h1>
         
@@ -41,13 +98,15 @@
             <div id="board" class="connect4-board"></div>
             
             <div class="tree-container">
-    <h3>Visualisasi Game Tree (Max 3 Level)</h3>
-    <div id="treeVisualizer">
-        <div class="tree-graph">Belum ada langkah AI.</div>
-    </div>
-</div>
+                <h3>Visualisasi Game Tree (Max 3 Level)</h3>
+                <div id="treeVisualizer">
+                    <div class="tree-graph">Belum ada langkah AI.</div>
+                </div>
+            </div>
+        </div>
         
         <button id="resetBtn">Reset Permainan</button>
+        <button id="backToLoginBtn" style="display: block; width: 100%; max-width: 300px; margin: 10px auto 0 auto; background: #475569; color: white; border: none; border-radius: 12px; padding: 1rem; font-size: 1.1rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.15); transition: all 0.3s ease;">Log Out dari Game</button>
     </div>
 
     <script src="app.js"></script>

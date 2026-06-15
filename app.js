@@ -3,11 +3,13 @@
 // =========================================================================
 const ROWS = 6;
 const COLS = 7;
-let board = Array(ROWS).fill(null).map(() => Array(COLS).fill(0)); // 0: Kosong, 1: Human (Merah), 2: AI (Kuning)
+let board = Array(ROWS).fill(null).map(() => Array(COLS).fill(0)); // 0: Kosong, 1: Human, 2: AI
 let isGameOver = false;
 let currentTurn = 1; 
 
-// Elemen DOM
+let isHumanVsHuman = false;
+
+// Elemen DOM Utama
 const boardElement = document.getElementById('board');
 const nodeCountElement = document.getElementById('nodeCount');
 const timeElement = document.getElementById('executionTime');
@@ -15,8 +17,127 @@ const turnIndicator = document.getElementById('turnIndicator');
 const depthSelect = document.getElementById('depthSelect');
 const algoToggle = document.getElementById('algoToggle');
 
+// Elemen DOM Navigasi Login & Registrasi
+const loginOverlay = document.getElementById('loginOverlay');
+const portalTitle = document.getElementById('portalTitle');
+const portalDesc = document.getElementById('portalDesc');
+
+const loginForm = document.getElementById('loginForm');
+const registerForm = document.getElementById('registerForm');
+
+const toRegisterLink = document.getElementById('toRegisterLink');
+const toLoginLink = document.getElementById('toLoginLink');
+const backToLoginBtn = document.getElementById('backToLoginBtn');
+
+const modeSelect = document.getElementById('modeSelect');
+const menuAiSettings = document.getElementById('menuAiSettings');
+const menuDepth = document.getElementById('menuDepth');
+
 // =========================================================================
-// 2. LOGIKA UTAMA CONNECT FOUR
+// DATABASE LOCAL STORAGE (SISTEM DAFTAR & SIMPAN DATA AKUN)
+// =========================================================================
+function getUsersFromStorage() {
+    const users = localStorage.getItem('connect4_users');
+    if (!users) {
+        // Akun bawaan standar tugas kuliah biar langsung bisa dites tanpa register
+        const defaultUsers = { "ari@mahasiswa.ac.id": "123456" };
+        localStorage.setItem('connect4_users', JSON.stringify(defaultUsers));
+        return defaultUsers;
+    }
+    return JSON.parse(users);
+}
+
+function saveUserToStorage(email, password) {
+    let users = getUsersFromStorage();
+    users[email] = password;
+    localStorage.setItem('connect4_users', JSON.stringify(users));
+}
+
+// Navigasi Antar Panel (Tukar Tampilan Login / Daftar)
+toRegisterLink.addEventListener('click', (e) => {
+    e.preventDefault();
+    loginForm.style.display = 'none';
+    registerForm.style.display = 'flex';
+    portalTitle.textContent = "Create Account";
+    portalDesc.textContent = "Daftarkan akun penguji simulasi Connect Four AI";
+});
+
+toLoginLink.addEventListener('click', (e) => {
+    e.preventDefault();
+    registerForm.style.display = 'none';
+    loginForm.style.display = 'flex';
+    portalTitle.textContent = "Player Sign In";
+    portalDesc.textContent = "S1 Teknik Informatika - Tugas Projek Kecerdasan Buatan";
+});
+
+// Event Handler: Aksi Pendaftaran Akun Baru
+document.getElementById('registerForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const email = document.getElementById('regEmail').value.trim();
+    const password = document.getElementById('regPassword').value;
+    const confirmPass = document.getElementById('regPasswordConfirm').value;
+
+    if (password.length < 6) {
+        alert("Kata sandi minimal berisi 6 karakter!");
+        return;
+    }
+    if (password !== confirmPass) {
+        alert("Konfirmasi kata sandi tidak cocok!");
+        return;
+    }
+
+    let users = getUsersFromStorage();
+    if (users[email]) {
+        alert("Email ini sudah terdaftar! Silakan login.");
+        return;
+    }
+
+    // Simpan ke storage lokal browser
+    saveUserToStorage(email, password);
+    alert("Akun Berhasil Dibuat! Mengalihkan ke halaman log in...");
+    
+    // Reset Form & Tukar ke Login View
+    registerForm.reset();
+    toLoginLink.click();
+});
+
+// Event Handler: Aksi Verifikasi Validasi Login
+loginForm.addEventListener('submit', (e) => {
+    e.preventDefault(); 
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+
+    let users = getUsersFromStorage();
+
+    // Verifikasi Kecocokan Data Kredensial
+    if (users[email] && users[email] === password) {
+        alert("Akses Diterima! Memulai arena game...");
+        
+        isHumanVsHuman = (modeSelect.value === 'human');
+        
+        if (!isHumanVsHuman) {
+            depthSelect.value = menuDepth.value;
+            document.querySelector('.control-panel').style.display = 'grid';
+            document.querySelector('.tree-container').style.display = 'flex';
+        } else {
+            document.querySelector('.control-panel').style.display = 'none';
+            document.querySelector('.tree-container').style.display = 'none';
+        }
+
+        loginOverlay.classList.add('hidden');
+        loginForm.reset(); // Bersihkan input rahasia demi keamanan
+        initBoard();
+    } else {
+        alert("Gagal Masuk! Alamat email atau kata sandi Anda salah.");
+    }
+});
+
+backToLoginBtn.addEventListener('click', () => {
+    loginOverlay.classList.remove('hidden');
+});
+
+// =========================================================================
+// 2. LOGIKA UTAMA CONNECT FOUR (KODE ASLI)
 // =========================================================================
 function initBoard() {
     boardElement.innerHTML = '';
@@ -24,18 +145,20 @@ function initBoard() {
     isGameOver = false;
     currentTurn = 1;
     
-    // Reset teks indikator & statistik kembali ke awal
-    turnIndicator.textContent = "Giliran: Player (Merah)";
+    if (isHumanVsHuman) {
+        turnIndicator.textContent = "Giliran: Player 1 (Merah)";
+    } else {
+        turnIndicator.textContent = "Giliran: Player (Merah)";
+    }
+    
     nodeCountElement.textContent = "0";
     timeElement.textContent = "0";
     
-    // Bersihkan visualisasi pohon keputusan
     const visualizer = document.getElementById('treeVisualizer');
     if (visualizer) {
-        visualizer.innerHTML = "<h3>Visualisasi Game Tree (Max 3 Level)</h3><div class='tree-graph'>Belum ada langkah AI.</div>";
+        visualizer.innerHTML = "<div class='tree-graph'>Belum ada langkah AI.</div>";
     }
     
-    // Gambar ulang grid papan permainan
     for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
             const cell = document.createElement('div');
@@ -43,7 +166,6 @@ function initBoard() {
             cell.dataset.row = r;
             cell.dataset.col = c;
             
-            // SEKARANG: Setiap lingkaran bisa diklik secara mandiri
             cell.addEventListener('click', () => {
                 const targetCol = parseInt(cell.dataset.col);
                 handleCellClick(targetCol);
@@ -66,7 +188,6 @@ function updateUI() {
 }
 
 function getNextOpenRow(b, col) {
-    // Memeriksa dari baris paling bawah (ROWS - 1 yaitu baris 5) naik ke atas (baris 0)
     for (let r = ROWS - 1; r >= 0; r--) {
         if (b[r][col] === 0) return r;
     }
@@ -82,25 +203,21 @@ function getValidMoves(b) {
 }
 
 function checkWin(b, player) {
-    // Horizontal
     for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS - 3; c++) {
             if (b[r][c] === player && b[r][c+1] === player && b[r][c+2] === player && b[r][c+3] === player) return true;
         }
     }
-    // Vertikal
     for (let c = 0; c < COLS; c++) {
         for (let r = 0; r < ROWS - 3; r++) {
             if (b[r][c] === player && b[r+1][c] === player && b[r+2][c] === player && b[r+3][c] === player) return true;
         }
     }
-    // Diagonal Kanan Atas
     for (let r = 3; r < ROWS; r++) {
         for (let c = 0; c < COLS - 3; c++) {
             if (b[r][c] === player && b[r-1][c+1] === player && b[r-2][c+2] === player && b[r-3][c+3] === player) return true;
         }
     }
-    // Diagonal Kanan Bawah
     for (let r = 0; r < ROWS - 3; r++) {
         for (let c = 0; c < COLS - 3; c++) {
             if (b[r][c] === player && b[r+1][c+1] === player && b[r+2][c+2] === player && b[r+3][c+3] === player) return true;
@@ -110,7 +227,7 @@ function checkWin(b, player) {
 }
 
 // =========================================================================
-// 3. HEURISTIC EVALUATION FUNCTION
+// 3. HEURISTIC EVALUATION FUNCTION (KODE ASLI)
 // =========================================================================
 function evaluateWindow(window, player) {
     let score = 0;
@@ -131,7 +248,6 @@ function evaluateWindow(window, player) {
 
 function evaluateBoard(b, player) {
     let score = 0;
-
     let centerCol = [];
     for (let r = 0; r < ROWS; r++) centerCol.push(b[r][Math.floor(COLS/2)]);
     let centerCount = centerCol.filter(cell => cell === player).length;
@@ -165,13 +281,12 @@ function evaluateBoard(b, player) {
 }
 
 // =========================================================================
-// 4. ENGINE MINIMAX DENGAN ALPHA-BETA PRUNING
+// 4. ENGINE MINIMAX DENGAN ALPHA-BETA PRUNING (KODE ASLI)
 // =========================================================================
 let nodeCounter = 0;
 
 function minimax(b, depth, alpha, beta, isMaximizing, nodeId = "ROOT") {
     nodeCounter++;
-    
     let validMoves = getValidMoves(b);
     let isTerminal = checkWin(b, 1) || checkWin(b, 2) || validMoves.length === 0;
 
@@ -213,7 +328,6 @@ function minimax(b, depth, alpha, beta, isMaximizing, nodeId = "ROOT") {
                 alpha = Math.max(alpha, result.score);
                 if (alpha >= beta) {
                     currentTreeNode.pruned = true;
-                    // Tandai sisa langkah yang tidak dievaluasi sebagai dipangkas
                     let currentIndex = validMoves.indexOf(col);
                     for(let i = currentIndex + 1; i < validMoves.length; i++) {
                         currentTreeNode.children.push({ id: `C${validMoves[i]}`, score: null, pruned: true, children: [] });
@@ -267,32 +381,58 @@ function minimax(b, depth, alpha, beta, isMaximizing, nodeId = "ROOT") {
 }
 
 // =========================================================================
-// 5. HANDLER INTERAKSI & GAMEFLOW
+// 5. HANDLER INTERAKSI & GAMEFLOW (KODE ASLI)
 // =========================================================================
 function handleCellClick(col) {
-    if (isGameOver || currentTurn !== 1) return;
+    if (isGameOver) return;
 
-    let row = getNextOpenRow(board, col);
-    if (row === -1) return; 
+    if (isHumanVsHuman) {
+        let row = getNextOpenRow(board, col);
+        if (row === -1) return;
 
-    board[row][col] = 1;
-    updateUI();
+        board[row][col] = currentTurn;
+        updateUI();
 
-    if (checkWin(board, 1)) {
-        turnIndicator.textContent = "HORE! Anda Menang!";
-        isGameOver = true;
-        return;
+        if (checkWin(board, currentTurn)) {
+            turnIndicator.textContent = `PLAYER ${currentTurn === 1 ? '1 (MERAH)' : '2 (KUNING)'} MENANG!`;
+            isGameOver = true;
+            return;
+        }
+
+        if (getValidMoves(board).length === 0) {
+            turnIndicator.textContent = "Permainan Seri!";
+            isGameOver = true;
+            return;
+        }
+
+        currentTurn = (currentTurn === 1) ? 2 : 1;
+        turnIndicator.textContent = `Giliran: Player ${currentTurn === 1 ? '1 (Merah)' : '2 (Kuning)'}`;
+        
+    } else {
+        if (currentTurn !== 1) return;
+
+        let row = getNextOpenRow(board, col);
+        if (row === -1) return; 
+
+        board[row][col] = 1;
+        updateUI();
+
+        if (checkWin(board, 1)) {
+            turnIndicator.textContent = "HORE! Anda Menang!";
+            isGameOver = true;
+            return;
+        }
+
+        if (getValidMoves(board).length === 0) {
+            turnIndicator.textContent = "Permainan Seri!";
+            isGameOver = true;
+            return;
+        }
+
+        currentTurn = 2;
+        turnIndicator.textContent = "AI sedang berpikir...";
+        setTimeout(triggerAIMove, 200);
     }
-
-    if (getValidMoves(board).length === 0) {
-        turnIndicator.textContent = "Permainan Seri!";
-        isGameOver = true;
-        return;
-    }
-
-    currentTurn = 2;
-    turnIndicator.textContent = "AI sedang berpikir...";
-    setTimeout(triggerAIMove, 200);
 }
 
 function triggerAIMove() {
@@ -331,18 +471,13 @@ function triggerAIMove() {
 }
 
 // =========================================================================
-// 6. VISUALISASI TREE DINAMIS
-// =========================================================================
-// =========================================================================
-// 6. VISUALISASI TREE DINAMIS (VERSI PROFESIONAL & BEBAS DOUBLE JUDUL)
+// 6. VISUALISASI TREE DINAMIS (KODE ASLI)
 // =========================================================================
 function renderTreeVisualizer(treeNode) {
     const visualizer = document.getElementById('treeVisualizer');
     if (!visualizer) return;
     
-    // Cukup bersihkan isi lama, tidak perlu menambahkan tag h3 lagi di sini
     visualizer.innerHTML = ''; 
-
     if (!treeNode) return;
 
     const treeContainer = document.createElement('div');
@@ -351,7 +486,6 @@ function renderTreeVisualizer(treeNode) {
     const rootWrapper = document.createElement('div');
     rootWrapper.classList.add('tree-node-wrapper');
     
-    // Memanggil fungsi rekursif penggambaran node (Level 0 sampai 2)
     buildHtmlTree(treeNode, rootWrapper, 0, 2); 
     
     treeContainer.appendChild(rootWrapper);
@@ -364,12 +498,10 @@ function buildHtmlTree(node, parentElement, currentLevel, maxLevel) {
     const nodeElement = document.createElement('div');
     nodeElement.classList.add('tree-node');
     
-    // Menggunakan pencocokan kondisi properti bawaan dari mesin Minimax milikmu
     if (node.pruned) {
         nodeElement.classList.add('pruned-node');
         nodeElement.innerHTML = `<strong>${node.id}</strong><br><span class="badge">PRUNED</span>`;
     } else {
-        // Formatter skor angka agar tidak merusak tata letak kotak node visualisasi
         let displayScore = 'Eval';
         if (node.score !== null && node.score !== undefined) {
             if (node.score >= 1000000) displayScore = '∞';
@@ -381,7 +513,6 @@ function buildHtmlTree(node, parentElement, currentLevel, maxLevel) {
 
     parentElement.appendChild(nodeElement);
 
-    // Menggambar garis cabang ke bawah jika memiliki child node
     if (node.children && node.children.length > 0 && currentLevel < maxLevel) {
         const childrenContainer = document.createElement('div');
         childrenContainer.classList.add('tree-children');
@@ -398,37 +529,17 @@ function buildHtmlTree(node, parentElement, currentLevel, maxLevel) {
     }
 }
 
-// Jalankan fungsi initBoard pertama kali saat halaman web selesai dimuat
-window.onload = function() {
-    initBoard();
-    
-    // Hubungkan tombol reset HTML dengan logika fungsi initBoard
-    const resetBtn = document.getElementById('resetBtn');
-    if (resetBtn) {
-        resetBtn.addEventListener('click', initBoard);
+modeSelect.addEventListener('change', () => {
+    if (modeSelect.value === 'human') {
+        menuAiSettings.style.display = 'none';
+    } else {
+        menuAiSettings.style.display = 'flex';
     }
-}
-function getAvailableColumns(boardState) {
-    let columns = [];
-    // 1. Ambil semua kolom yang belum penuh
-    for (let col = 0; col < 7; col++) {
-        if (boardState[0][col] === 0) { // Asumsi baris 0 adalah paling atas
-            columns.push(col);
-        }
-    }
-    
-    // 2. KODE TAMBAHAN (Move Ordering): Urutkan berdasarkan kedekatan dengan kolom tengah (3)
-    // Urutan ideal pencarian: 3, 2, 4, 1, 5, 0, 6
-    columns.sort((a, b) => Math.abs(a - 3) - Math.abs(b - 3));
-    
-    return columns;
-};
+});
 
-// Jalankan fungsi initBoard pertama kali saat halaman web selesai dimuat
 window.onload = function() {
+    getUsersFromStorage(); // Jalankan inisialisasi user bawaan
     initBoard();
-    
-    // Hubungkan tombol reset HTML dengan logika fungsi initBoard
     const resetBtn = document.getElementById('resetBtn');
     if (resetBtn) {
         resetBtn.addEventListener('click', initBoard);
